@@ -26,7 +26,7 @@
 //     recorded giver (granted_by NULL) — under founder answer 5 those seats
 //     still count, because nobody can tell who gave them.
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import postgres from 'postgres'
@@ -72,13 +72,20 @@ async function rolledBack(body: (tx: postgres.TransactionSql) => Promise<void>) 
 }
 
 // The LAST definition of each function in the file wins (a body re-created later).
-const expected = (() => {
-  const text = readFileSync(resolve(root, FILE), 'utf8')
+// 20261130010000 re-creates view_as_staff_targets (the picker shows the person's real list during
+// a superadmin view). Its body wins once that migration is applied (it says so in the database: the
+// function body mentions view_as_platform_ok); before that, the 20261127010000 body is expected.
+const LATER = 'supabase/migrations/20261130010000_view_as_targets_in_view.sql'
+const parseBodies = (file: string) => {
   const out = new Map<string, string>()
+  if (!existsSync(resolve(root, file))) return out
+  const text = readFileSync(resolve(root, file), 'utf8')
   const re = /create (?:or replace )?function public\.(\w+)\([\s\S]*?\nas \$\$([\s\S]*?)\$\$;/g
   for (let m = re.exec(text); m; m = re.exec(text)) out.set(m[1]!, createHash('md5').update(m[2]!).digest('hex'))
   return out
-})()
+}
+const expected = parseBodies(FILE)
+const expectedLater = parseBodies(LATER)
 
 // name -> [nargs, security definer?, search_path, anon?, authenticated?, service_role?]
 const E = 'search_path=""'
@@ -137,7 +144,8 @@ try {
              has_function_privilege('service_role', p.oid, 'execute') as s,
              coalesce(p.proacl::text, '') ~ '(^|[{,])=X/' as p
       from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = ${name} and p.pronargs = ${nargs}`
-    check(`${name}/${nargs} exists, body matches the file`, f?.md5 === expected.get(name), `db=${f?.md5 ?? '-'}`)
+    const okBody = f?.md5 === expected.get(name) || (expectedLater.has(name) && f?.md5 === expectedLater.get(name))
+    check(`${name}/${nargs} exists, body matches the file${expectedLater.has(name) && f?.md5 === expectedLater.get(name) ? ' (20261130010000)' : ''}`, okBody, `db=${f?.md5 ?? '-'}`)
     check(`  definer = ${secdef}, ${path}`, f?.secdef === secdef && JSON.stringify(f?.config) === JSON.stringify([path]), JSON.stringify(f?.config))
     check(`  EXECUTE anon=${anon} authenticated=${auth} service_role=${svc}, never PUBLIC`, !!f && f.a === anon && f.u === auth && f.s === svc && !f.p, f ? `${f.a}/${f.u}/${f.s}/public=${f.p}` : '-')
   }

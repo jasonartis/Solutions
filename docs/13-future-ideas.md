@@ -1480,6 +1480,12 @@ as a default, then put to him as a scenario and confirmed; his words: "Keep A, n
 "Remote database is up to date"; the three verifiers above; live site 200 on the old app before the push. Prod owners
 holding a manager-tier seat with no recorded giver (the default above covers them): demo-a owner (classroom professor),
 demo-salon owner (nail-salon manager), plus three demo orgs whose modules have no staff edges.
+**FOLLOW-UP 2026-11-30 (founder "A") — migration `20261130010000`:** the founder, viewing Alice's whole account as
+superadmin, opened Classroom → View as and saw an empty list while Alice sees Charlie, Dana and Gabe.
+`view_as_staff_targets` had returned nothing under ANY view; that protected nothing (the proxy refuses the start POST
+and `view_as_staff_start` refuses inside a view) and broke "same screen". Now a LIVE superadmin view gets the person's
+real list (buttons show the read-only notice); a staff view or a dead/forged token still gets nothing. Test in
+`view-as-staff-wave2.test.ts`; the staff verifier accepts either body and labels which one it found.
 **DEPLOYED 2026-11-30:** the other session fixed its test (`0de24dd`, plus a footer Report link `ae64ddc`); Vercel
 built `29e7ed2` READY production, which includes this app. **Still open: the founder's click-through below.**
 **(History) APP NOT YET DEPLOYED at the end of the 2026-11-26 chat.** The app code is on origin/master (`3bf6cad`, then

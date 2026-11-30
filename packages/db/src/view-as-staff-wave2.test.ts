@@ -479,6 +479,28 @@ describe('salon, speed and odd claims', () => {
     })
   })
 
+  it('the picker shows the person\'s REAL list under a live superadmin view; nothing under a staff or dead view (20261130010000)', async () => {
+    await rolledBack(async (tx) => {
+      const f = await fixture(tx)
+      await seat(tx, f, 'v', 'classroom', 'professor')
+      const list = (o: AsOpts = {}) => as(tx, 'v', () => tx`select user_id from public.view_as_staff_targets(${f.org.id}::uuid, 'classroom')`, o)
+      // Control: v herself sees p.
+      expect(ok(await list()).map((r) => r.user_id)).toEqual([ids.p])
+      // The superadmin views v's whole account: the same list (no drift).
+      await tx`update user_private set is_superadmin = true where user_id = ${ids.s}`
+      const pid = ok(await as(tx, 's', () => tx`select public.view_as_real_start(${ids.v}::uuid) as id`, { keep: true }))[0]!.id as string
+      expect(ok(await list({ view: pid, actor: 's' })).map((r) => r.user_id)).toEqual([ids.p])
+      // ...but starting a view from inside it is still refused.
+      const inside = await as(tx, 'v', () => tx`select public.view_as_staff_start(${f.org.id}::uuid, ${ids.p}::uuid)`, { view: pid, actor: 's' })
+      expect(inside.error).toMatch(/Not allowed/)
+      // A dead (ended) platform session: nothing.
+      ok(await as(tx, 's', () => tx`select public.view_as_real_end(${pid}::uuid)`, { keep: true }))
+      expect(ok(await list({ view: pid, actor: 's' }))).toEqual([])
+      // A forged session id: nothing.
+      expect(ok(await list({ view: '00000000-0000-0000-0000-000000000001', actor: 's' }))).toEqual([])
+    })
+  })
+
   it('the area rule has exactly these callers (rank-admission.test.ts treats it as NARROWING_ONLY; a new caller must be reviewed)', async () => {
     // view_as_staff_area is a rank gate for who may START a staff view (live,
     // targets) as well as a narrowing rule for what a view reads. The rank map
