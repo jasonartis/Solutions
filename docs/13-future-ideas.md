@@ -1486,6 +1486,10 @@ superadmin, opened Classroom → View as and saw an empty list while Alice sees 
 and `view_as_staff_start` refuses inside a view) and broke "same screen". Now a LIVE superadmin view gets the person's
 real list (buttons show the read-only notice); a staff view or a dead/forged token still gets nothing. Test in
 `view-as-staff-wave2.test.ts`; the staff verifier accepts either body and labels which one it found.
+ON PROD 2026-11-30 (backup `2026-11-30T18-20-40`; staff verifier 135/0 before and after, now labelling the new body;
+v1 40/0); pushed `3cc53bf`. **Founder verified on prod the same day:** viewing Alice as superadmin, the Classroom picker
+lists Charlie, Dana and Gabe, and a "View … screen" button only shows the read-only notice.
+Also the founder's staff click-through (Alice → Charlie) worked: "I did the basics but it seems to work".
 **DEPLOYED 2026-11-30:** the other session fixed its test (`0de24dd`, plus a footer Report link `ae64ddc`); Vercel
 built `29e7ed2` READY production, which includes this app. **Still open: the founder's click-through below.**
 **(History) APP NOT YET DEPLOYED at the end of the 2026-11-26 chat.** The app code is on origin/master (`3bf6cad`, then
