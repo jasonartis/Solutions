@@ -1480,7 +1480,9 @@ as a default, then put to him as a scenario and confirmed; his words: "Keep A, n
 "Remote database is up to date"; the three verifiers above; live site 200 on the old app before the push. Prod owners
 holding a manager-tier seat with no recorded giver (the default above covers them): demo-a owner (classroom professor),
 demo-salon owner (nail-salon manager), plus three demo orgs whose modules have no staff edges.
-**APP NOT YET DEPLOYED (state at the end of the 2026-11-26 chat).** The app code is on origin/master (`3bf6cad`, then
+**DEPLOYED 2026-11-30:** the other session fixed its test (`0de24dd`, plus a footer Report link `ae64ddc`); Vercel
+built `29e7ed2` READY production, which includes this app. **Still open: the founder's click-through below.**
+**(History) APP NOT YET DEPLOYED at the end of the 2026-11-26 chat.** The app code is on origin/master (`3bf6cad`, then
 docs `ccf5340`), but CI run 45938981997 is RED, so Vercel skipped the deploy and prod still serves the app built from
 `855ead6` (it works on the new database — verifiers and a live smoke test). The red test is NOT this work:
 `e2e/content-reports.spec.ts:21` opens `/` and clicks "Report content", and the other session's marketing page
