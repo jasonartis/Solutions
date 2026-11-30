@@ -13,7 +13,14 @@ decision log, docs/03 conventions, docs/12 safeguards) — this is the chronolog
   findings and fixes in docs/13 "AS BUILT"; a Fable re-review is queued (docs/30 §4 Step C #7). Biggest catches:
   "make the owner my student" (R1), files and org-level tables outside the area, and an 8 ms-a-row cost that would have
   timed out a 1,000-row page (now one id list per query). Founder confirmed ("Keep A") the default that seats that predate the
-  `granted_by` stamp count. Docs pushed earlier the same day without the other sessions' commits (rebuilt on
+  `granted_by` stamp count. **Push-only-mine without a worktree (worked twice, no node_modules needed):**
+  `GIT_INDEX_FILE=<tmp> git read-tree origin/master`; per own commit `git diff c^ c | git apply --cached`, `git write-tree`,
+  `git log -1 --format=%B c | git commit-tree <tree> -p <parent>`; a file another pushed commit also changed → `git
+  merge-file --union -p mine base theirs` (docs) or plain `merge-file` (code), `hash-object -w` + `update-index
+  --cacheinfo`; compare `git diff` of old vs rebuilt (same +/- lines) before `git push origin <sha>:refs/heads/master`.
+  Then restack the others' unpushed commits the same way onto the new origin, check `git diff --quiet <old HEAD>
+  <new tip>` (identical tree), and `git update-ref refs/heads/master <new> <old>` — no file in the shared tree moves.
+  App deploy still pending at chat end (CI red on another session's test) — docs/13 AS BUILT. Docs pushed earlier the same day without the other sessions' commits (rebuilt on
   origin/master by plumbing, local master rebased).
 - **2026-11-26 (Sonnet): PUBLIC MARKETING PAGE built (docs/35).** Founder asked whether it is a module or a new "public pages" concept: neither — a platform route like /privacy; no migration/RLS. Decisions: launch without a photo (the NYU faculty photo was NOT used: hotlinking is an outside request, rights unclear); the installed app opens /login; browsers that have signed in before (`sp_seen` cookie, set only on signed-in requests) go to /login, unsure ones see the page. Source copy is the Customers folder's (HANDOFF.md contract); `pnpm site:sync` copies an allowlist only. CSP with per-response SHA-256 hashes makes "no outside requests" enforced. Verified: 8 unit + 5 browser tests (light/dark, 375px, arrows, tally, /login link, zero outside requests/cookies/CSP violations) on a private dev server (port 3000 was another session's live `next start`). Founder set BUSINESS_NAME, CONTACT_PHONE, LINKEDIN_URL on Vercel (not WhatsApp/email). Vercel makes you re-verify by emailed code to REVEAL stored values; adding/overwriting needs no reveal.
 - **2026-11-26 (Opus): PUSHING ONLY YOUR COMMITS WHEN ANOTHER SESSION'S UNPUSHED ONES SIT UNDER THEM** (done twice that

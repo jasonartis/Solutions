@@ -72,7 +72,7 @@ section, keep it a SUMMARY with pointers: add the dated story to the journal / t
   see a person's real screen trimmed to their area; replaced the table-style in-module view. Migration `20261127010000`
   (db 34 staff tests), Opus-only review in two waves (7 reviewers; Fable re-review queued in
   docs/30 §4 Step C #7). New never-raise functions in docs/12; a new `cls_`/`sal_` table needs `_staff_area` (docs/03
-  #38). Founder DECIDED 2026-11-26 ("Keep A"): pre-existing seats with no recorded giver count — scenario, who it covers and how to switch: docs/13 AS BUILT.
+  #38). APP NOT YET DEPLOYED: CI red on the marketing page's content-reports test (another session's fix), then a prod click-through — docs/13 AS BUILT. Founder DECIDED 2026-11-26 ("Keep A"): pre-existing seats with no recorded giver count — scenario, who it covers and how to switch: docs/13 AS BUILT.
 - **2026-11-26 (Sonnet): PUBLIC MARKETING PAGE at signed-out `/` — no migration** ([docs/35](docs/35-public-marketing-page.md)). A platform route (not a module): copy is a COPY of the private Customers folder's `template.html` + fonts (`pnpm site:sync`; never edit wording here); signed-out never-signed-in `/` rewrites to `/site`, a browser with the `sp_seen` marker goes to `/login`; CSP-enforced no outside requests; contact values from env `BUSINESS_NAME`/`CONTACT_PHONE`/`CONTACT_WHATSAPP`/`CONTACT_EMAIL`/`LINKEDIN_URL`; no photo yet; installed app opens `/login`.
 - **2026-11-25/26 (Opus): WHOLE-ACCOUNT "View as" — `20261125010000` + `20261126010000` ON PROD, verified (81/0, state B;
   v1 verifier 40/0).** The superadmin views ANY person's whole account, every org and module, through the same pages;
@@ -386,6 +386,9 @@ gitignored, only if the founder asks).
   is not. **Cross-session messages cross**: two plans were swapped back and forth twice, so
   every message should state where the file IS right now, and nobody applies until the dry run
   matches.
+- **AFTER A LOCAL `db reset` + `seed`, RUN `pnpm exec tsx scripts/set-content-report-token.mts --local` BEFORE E2E** (CI does,
+  `ci.yml`): without it `/report` refuses every report (`Report intake unavailable`) and `content-reports.spec.ts` fails
+  locally — not your diff (2026-11-26).
 - **AFTER `supabase stop`, `supabase start` CAN FAIL ON STUDIO'S MOUNT (2026-10-09):**
   `failed to start docker container "supabase_studio_..." ... mkdir /run/desktop/mnt/host/d: file
   exists`. A Docker Desktop host-mount quirk on D:, not a broken stack; a retry fails the same

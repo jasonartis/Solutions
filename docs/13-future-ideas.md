@@ -1432,6 +1432,18 @@ banner on out-of-area pages, and the out-of-area page still rendering behind the
 (pre-existing; a hostile page can only END a view); image-extension paths outside the (app) prefixes skip the proxy
 (pre-existing; such a request would run as the viewer, never the person); Safari may restore a viewed page from its
 back-forward cache after Stop (a stale copy of what she saw).
+**Also recorded, not fixed (from the reviews; none reachable today):** (a) the cross-module rule refuses only a person
+holding a seat ranked >= 2 elsewhere — a rank-1 `matchmaking/matchmaker` or rank-0 `sample/manager` seat does not
+block a view (their tables are dark; their own server-side functions were not audited); (b) the per-class/per-location
+helpers `cls_can_manage_class`, `cls_is_ga_class`, `cls_is_class_member`, `sal_can_*_location`,
+`sal_worker_has_time_off`, `find_module_peer` are NOT area-aware — today they act only inside policies (then trimmed)
+or server actions (refused during a view), and no page calls one directly; a page that ever does must add the area
+check; (c) answer 5 cannot see through a second account or an accomplice (an owner inviting her own other email as
+professor; the seat then shows someone else as giver) — the deterrent is the permanent session record org admins read;
+(d) the guard compares the DECODED path; if `usePathname()` ever returned a percent-encoded static segment that Next
+still routes, guard and database would disagree and the page would reload forever (unverified; self-inflicted only);
+(e) `cls_class_node`/`cls_course_node`/`sal_location_node` are not granted to `anon`: harmless while anon has no
+SELECT on any `cls_`/`sal_` table, but granting anon such a SELECT would make those queries error.
 
 **Final review (one fresh Opus reviewer, 2026-11-26):** every HIGH/MEDIUM above re-probed and CLOSED; the per-request
 cache cannot be reached through the API (no exposed function calls `set_config` with caller input; a raw-SQL forge
@@ -1468,6 +1480,14 @@ as a default, then put to him as a scenario and confirmed; his words: "Keep A, n
 "Remote database is up to date"; the three verifiers above; live site 200 on the old app before the push. Prod owners
 holding a manager-tier seat with no recorded giver (the default above covers them): demo-a owner (classroom professor),
 demo-salon owner (nail-salon manager), plus three demo orgs whose modules have no staff edges.
+**APP NOT YET DEPLOYED (state at the end of the 2026-11-26 chat).** The app code is on origin/master (`3bf6cad`, then
+docs `ccf5340`), but CI run 45938981997 is RED, so Vercel skipped the deploy and prod still serves the app built from
+`855ead6` (it works on the new database — verifiers and a live smoke test). The red test is NOT this work:
+`e2e/content-reports.spec.ts:21` opens `/` and clicks "Report content", and the other session's marketing page
+(`c3b2f35`, docs/35) now serves signed-out `/`; that session owns the fix (founder: "Only touch your stuff"). Every
+other test passed (109/110), staff View as included. **Still to do once a green run deploys:** confirm Vercel READY for
+that sha, then the founder's click-through on prod — Alice → Demo A → Classroom → View as → Charlie: Charlie's
+classroom, amber banner "only the parts you oversee (Classroom)", Stop returns to the picker.
 **Ship order (as run):** `pnpm backup:prod` → dry run lists ONLY `20261127010000` → founder go-ahead → apply → the three
 verifiers (staff, real, whole-account) before AND after → push the app (after the migration: the old app does not send
 staff starts, but the new app needs the new functions) → Vercel READY → a staff view checked on prod.
