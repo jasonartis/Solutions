@@ -1,6 +1,7 @@
 # 35 — Public marketing page (hosted on the platform)
 
-**Status: BUILT locally 2026-11-26, not yet deployed (founder reviews first).** No migration, no database, no RLS.
+**Status: LIVE on prod since 2026-11-30 (Vercel `29e7ed2`).** No migration, no database, no RLS. The footer links to
+`/privacy` and `/report`, and `/privacy` has one sentence covering this page (no forms, analytics or cookies).
 
 ## Decision: a platform route, not a module and not a new concept
 A module is per-client (tables with `org_id`, RLS, entitlement). This page has no data, no tenant, no entitlement. It is
@@ -17,7 +18,9 @@ The editable master is in the founder's private Customers folder (`D:\Solutions 
 | `apps/web/public/site-fonts/*.woff2`, `README.txt` | `website/fonts/` | OFL fonts, served from our own domain (no Google Fonts) |
 
 Never copy anything else from that folder (`.env`, the built `index.html`, `personal/` photo, any `.md`): this repo is public.
-**Pick up the latest:** `pnpm site:sync` (optionally a path) — an allowlist copier (`scripts/site-sync.mts`) that never
+**Pick up the latest:** double-click `scripts\site-sync.bat` (works without `pnpm` on PATH; shows what changed; commits and
+pushes nothing — a push to master is what deploys). The Customers-folder session never runs it (its rules forbid running
+scripts here) and ends each website edit with a reminder to the founder. Same thing from a terminal: `pnpm site:sync` (optionally a path) — an allowlist copier (`scripts/site-sync.mts`) that never
 writes to the source folder and prints what changed; then review `git diff` and commit. If the contract (placeholders)
 changes, `packages/db/src/marketing-site.test.ts` fails and `packages/platform/src/marketing-site.ts` is updated to match.
 
