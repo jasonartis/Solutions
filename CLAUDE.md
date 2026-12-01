@@ -346,6 +346,14 @@ gitignored, only if the founder asks).
   `(Get-CimInstance Win32_OperatingSystem).FreeVirtualMemory` before debugging; the fix is the
   founder closing apps/sessions — never kill processes that are not yours. CI is unaffected,
   so a pushed change still gets its e2e run there. **AFTER such a crash the dev server can keep failing even with memory back: `[WebServer] Compaction failed` / `Persisting failed` in the e2e log = Turbopack's cache is corrupted — delete `apps/web/.next/dev` (git-ignored, regenerable) with no server running and retry (2026-10-29). Playwright's own shutdown re-corrupts it, so delete it BEFORE EVERY local e2e run.**
+- **BEFORE STARTING OR RESTARTING DOCKER / `supabase start`, CHECK MEMORY — AND IF IT IS LOW, ASK THE FOUNDER FIRST (his rule,
+  2026-12-01).** He often runs other memory-heavy work alongside, and Docker can starve it (or be starved: a Docker crash takes
+  the shared local database down for every session). Measure first (`FreePhysicalMemory`/`FreeVirtualMemory`, top processes).
+  If low, stop and tell him: (1) what is using it, by name and size (report; kill nothing that is not yours), (2) the risk both
+  ways, (3) his choices as concrete options — close/pause something specific, wait for the other process, or test on the live
+  site instead. No retry loops. A check that is only cookies/redirects can run against the live site as a demo user
+  (`alice@demo.local`, `PROD_DEMO_PASSWORD`, never grace) with a throwaway spec deleted afterwards (done 2026-12-01, docs/35);
+  migration/RLS/`db reset` checks cannot, so ask.
 - **NO LOG ACCESS FROM THE TERMINAL FOR PAST PROD ERRORS (tried 2026-10-14, don't retry blind):**
   the Management API `analytics/endpoints/logs.all` is REMOVED (410); its replacement
   `.../analytics/endpoints/logs` answers `Table "postgres_logs" does not exist` with our
