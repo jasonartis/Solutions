@@ -4,6 +4,19 @@ The running, dated build journal that used to live in `CLAUDE.md`'s "## Current 
 section. Moved here 2026-07-27 to keep `CLAUDE.md` (which auto-loads into every session)
 lean. Newest first. Durable *decisions/conventions* live in their own docs (docs/15
 decision log, docs/03 conventions, docs/12 safeguards) — this is the chronological record.
+- **2026-11-30/12-01 (Sonnet): public marketing page — wrap-up and what was measured** (docs/35; no migration). Footer links
+  to `/privacy` and `/report`, one sentence on `/privacy`, heading edit synced, `scripts/site-sync.bat` added; pushed
+  (`918a3fc`), CI green, Vercel READY, live page checked. **Verified on prod, not just locally:** a throwaway Playwright run
+  against the live site as `alice@demo.local` — first visit no cookies; sign-in sets `sp_seen=1` (httpOnly, secure); signed-in
+  `/` → `/dashboard`; auth cookies cleared with the marker kept → `/login`; fresh browser → marketing page, no cookies.
+  Founder confirmed on his phone with his own account, and that the installed Home Screen app opens the sign-in screen (iOS
+  shares the Safari session). **Decisions:** `CONTACT_WHATSAPP` and `CONTACT_EMAIL` left UNSET on Vercel for now (only name,
+  phone, LinkedIn are set); no photo (NYU faculty-page photo not used); the Customers-folder session never runs scripts in this
+  repo, so the founder runs the .bat and asks a platform chat to commit and push. **Measured the hard way:** (1) a push from a
+  scratch worktree FAILS the pre-push hook (`turbo` not found — no `node_modules` there); push the rebuilt commit from the
+  MAIN tree: `git push origin <sha>:master` (the hook then typechecks the main tree). (2) The pre-push typecheck died with exit
+  134 when free VIRTUAL memory was 0.4 GB (a 9.7 GB `python` process of the founder's) — wait for memory, never bypass.
+  (3) Docker had died the same way; do not restart it unasked (CLAUDE.md gotcha, founder rule 2026-12-01).
 - **2026-11-26 (Opus): STAFF "View as" — migration `20261127010000` ON PROD, verified** (staff verifier 28/97 → 135/0;
   v1 40/0 and whole-account 81/0 before and after; backup `2026-11-27T04-00-28`; dry run listed only it). Founder answers "1A, 2
   yes, 3A/A, 4A, 5 no — go" (docs/13 "STAFF VIEW AS" → FOUNDER ANSWERS). A professor or salon admin/manager opens

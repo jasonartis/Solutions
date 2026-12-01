@@ -39,6 +39,8 @@ changes, `packages/db/src/marketing-site.test.ts` fails and `packages/platform/s
 An empty value renders nothing, not even a label. Deliberately separate from `NEXT_PUBLIC_PLATFORM_*` (privacy/report pages).
 `{{SIGNIN_LINK}}` is built in code → `/login`. `{{PHOTO}}` is empty (founder 2026-11-26: launch without a photo; the NYU
 faculty page photo was NOT used — hotlinking is an outside request and its rights are unclear; add a photo he owns later).
+As of 2026-12-01 only `BUSINESS_NAME`, `CONTACT_PHONE` and `LINKEDIN_URL` are set on Vercel; WhatsApp and email are left unset
+by the founder's choice for now (set them on Vercel and redeploy to show those links).
 
 ## No outside requests — enforced
 No analytics, tracking, cookies, forms or third-party scripts/fonts (that is what keeps the page free of a privacy-policy
