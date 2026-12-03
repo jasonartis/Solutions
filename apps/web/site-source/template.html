@@ -92,7 +92,7 @@ section.block{padding-block:clamp(48px,7vw,84px);border-top:1px solid var(--line
 .ex dl{margin:0;display:grid;gap:1.15rem}
 .ex dt{font:700 .74rem var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--label)}
 .ex-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center}
-.ex-arrow{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:1.2rem;cursor:pointer}
+.ex-arrow{align-self:start;margin-top:var(--arrow-top,150px);width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:1.2rem;cursor:pointer}
 .ex-arrow:hover{border-color:var(--accent);color:var(--accent)}
 @media (max-width:760px){.ex-row{gap:8px}.ex-arrow{width:36px;height:36px;font-size:1rem}}
 .ex dd{margin:2px 0 0;font-size:.96rem}
@@ -231,7 +231,7 @@ footer .legal a:hover{color:var(--ink);text-decoration:underline}
     </div>
     <div class="problems">
       <div class="problem"><h3>Typing the same information in two or three places</h3>
-        <p>If staff re-type orders, hours or customer details from one place to another, I bring that work into one system where it's entered once and the repetitive steps run themselves.</p><p class="out">Hours saved, and fewer errors.</p></div>
+        <p>If staff re-type orders, hours or customer details from one place to another, I bring that work into one system where it's entered once, each person sees and updates their part, and the repetitive steps run themselves.</p><p class="out">Hours saved, and fewer errors.</p></div>
       <div class="problem"><h3>Not knowing how the business is doing until it's too late</h3>
         <p>I build consolidated reports and interactive dashboards from the data you already have.</p><p class="out">Visibility into your numbers. Faster, better-informed decisions.</p></div>
       <div class="problem"><h3>Important knowledge living in one person's head</h3>
@@ -239,7 +239,7 @@ footer .legal a:hover{color:var(--ink);text-decoration:underline}
       <div class="problem"><h3>Follow-ups and tasks lost in emails and texts</h3>
         <p>Attach assignments, reminders and tracking to the order, job or customer they belong to.</p><p class="out">Fewer missed follow-ups and delays.</p></div>
       <div class="problem"><h3>Software that doesn't fit how you work</h3>
-        <p>An application designed around your process instead of the other way round.</p><p class="out">Less time on workarounds.</p></div>
+        <p>An application designed around your process instead of the other way around.</p><p class="out">Less time on workarounds.</p></div>
       <div class="problem"><h3>Staff who avoid the software you paid for</h3>
         <p>Useful features driven by how your company works.</p><p class="out">New tools that actually get used.</p></div>
       <div class="problem"><h3>Is running the IT department becoming a part-time job?</h3>
@@ -257,7 +257,7 @@ footer .legal a:hover{color:var(--ink);text-decoration:underline}
     <div class="head">
       <span class="label">Examples</span>
       <h2>What this kind of work looks like.</h2>
-      <p>Typical situations I work on.</p>
+      <p>Situations like these.</p>
     </div>
     <div class="ex-row">
       <button type="button" class="ex-arrow" id="ex-prev" aria-label="Previous example">&larr;</button>
@@ -281,7 +281,7 @@ footer .legal a:hover{color:var(--ink);text-decoration:underline}
 
 <section class="block band" id="faq">
   <div class="inner">
-    <div class="head"><span class="label">Questions</span><h2>What people usually ask.</h2></div>
+    <div class="head"><span class="label">Questions</span><h2>Common questions.</h2></div>
     <div class="faq">
       <details><summary>Do I need to know what software I need?</summary><p>No. Figuring that out is my job, and sometimes the answer is that you don't need custom software at all.</p></details>
       <details><summary>Why not just use an off-the-shelf product?</summary><p>Sometimes you should, and I'll tell you if so. But most businesses end up stitching several products together with spreadsheets and workarounds. Software built around how you actually work and how your data flows removes that.</p></details>
@@ -396,22 +396,45 @@ const EXAMPLES = [
   ["\u201cWe match candidates to jobs in spreadsheets\u201d",
    "A recruiting agency collects resumes, job descriptions and both sides' preferences by email, then matches them in spreadsheets.",
    "Employers post jobs and candidates upload resumes and preferences in their own logins. The system suggests the strongest matches and automates follow-ups.",
-   "Faster placements, and recruiters spending their time on people instead of spreadsheets."]
+   "Faster placements, and recruiters spending their time on people instead of spreadsheets."],
+  ["\u201cRebate money is stuck in paperwork\u201d",
+   "A solar installer's rebate applications get rejected or sent late because a required photo or serial number is missing.",
+   "Crews upload photos from their phones into one shared system, and a job can't close until every required photo is in. The office and owner track each application and rebate owed.",
+   "Fewer rejected or late applications, and rebate money paid sooner."]
 ];
 const grid = document.getElementById('examples-grid');
 const order = EXAMPLES.map(e => [Math.random(), e]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
 const esc = t => t.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let start = 0;
+const card = ([title, situation, change, goal]) => `
+      <article class="ex"><span class="flag">Example</span><h3>${esc(title)}</h3>
+        <dl><div><dt>Situation</dt><dd>${esc(situation)}</dd></div>
+        <div><dt>What would change</dt><dd>${esc(change)}</dd></div>
+        <div><dt>Goal</dt><dd>${esc(goal)}</dd></div></dl></article>`;
 function showExamples() {
   const view = [];
   for (let i = 0; i < Math.min(SHOW, order.length); i++) view.push(order[(start + i) % order.length]);
   grid.style.setProperty('--show', view.length);
-  grid.innerHTML = view.map(([title, situation, change, goal]) => `
-      <article class="ex"><span class="flag">Example</span><h3>${esc(title)}</h3>
-        <dl><div><dt>Situation</dt><dd>${esc(situation)}</dd></div>
-        <div><dt>What would change</dt><dd>${esc(change)}</dd></div>
-        <div><dt>Goal</dt><dd>${esc(goal)}</dd></div></dl></article>`).join('');
+  grid.innerHTML = view.map(card).join('');
+  placeArrows();
 }
+// Arrows sit level with the middle of the tallest card in the pool at the current width,
+// so they stay in one spot while cycling. Recomputed on resize and once fonts load.
+function placeArrows() {
+  const first = grid.firstElementChild;
+  if (!first) return;
+  const m = document.createElement('div');
+  m.style.cssText = `position:absolute;visibility:hidden;left:0;top:0;width:${first.offsetWidth}px;display:grid;align-items:start`;
+  m.innerHTML = EXAMPLES.map(card).join('');
+  document.body.appendChild(m);
+  const tallest = Math.max(...[...m.children].map(c => c.offsetHeight));
+  m.remove();
+  const arrow = document.getElementById('ex-next');
+  grid.parentElement.style.setProperty('--arrow-top', Math.max(0, tallest / 2 - arrow.offsetHeight / 2) + 'px');
+}
+let arrowFrame = 0;
+window.addEventListener('resize', () => { cancelAnimationFrame(arrowFrame); arrowFrame = requestAnimationFrame(placeArrows); });
+if (document.fonts) document.fonts.ready.then(placeArrows);
 document.getElementById('ex-prev').onclick = () => { start = (start - 1 + order.length) % order.length; showExamples(); };
 document.getElementById('ex-next').onclick = () => { start = (start + 1) % order.length; showExamples(); };
 wide.addEventListener('change', e => { SHOW = e.matches ? 3 : 1; showExamples(); });
