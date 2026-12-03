@@ -7,7 +7,7 @@
 // Nothing else is ever listed, opened or copied (this repo is PUBLIC: no .env, no built index.html,
 // no personal/ photo, no .md files). The source folder is read-only here — never written to.
 // Prints what changed; commit the result yourself.
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -34,11 +34,15 @@ for (const f of readdirSync(fontsDir)) {
 let changed = 0
 for (const j of jobs) {
   const before = existsSync(j.to) ? readFileSync(j.to) : null
-  const after = readFileSync(j.from)
+  // Text files are stored with LF endings. The Customers copy has CRLF, and the page's CSP hashes
+  // (app/site/route.ts) only match the browser's LF-normalised text, so CRLF breaks the page's script.
+  const raw = readFileSync(j.from)
+  const isText = j.from.endsWith('.html') || j.from.endsWith('.txt')
+  const after = isText ? Buffer.from(raw.toString('utf8').split('\r\n').join('\n'), 'utf8') : raw
   const same = before !== null && before.equals(after)
   if (!same) {
     mkdirSync(dirname(j.to), { recursive: true })
-    copyFileSync(j.from, j.to)
+    writeFileSync(j.to, after)
     changed++
   }
   console.log(`${same ? 'unchanged' : before ? 'UPDATED  ' : 'NEW      '} ${j.to.replace(repo, '').replace(/\\/g, '/')}`)

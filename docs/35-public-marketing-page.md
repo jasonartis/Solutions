@@ -47,6 +47,7 @@ No analytics, tracking, cookies, forms or third-party scripts/fonts (that is wha
 requirement — adding any of them needs the founder). The route sends a CSP allowing only the page's own inline `<style>` and
 `<script>` (by SHA-256 hash, computed per response), `font-src 'self'`, `img-src 'self' data:`, `connect-src 'none'`,
 `form-action 'none'`. `e2e/site.spec.ts` asserts zero outside requests and zero CSP violations.
+**Line endings (2026-12-03):** the template is stored with LF. The Customers copy has CRLF, and the browser hashes inline script text after normalising CRLF to LF, so a CRLF template makes the hashes mismatch and the page's script is blocked (4 of 6 site tests fail, only locally — git stores LF). `site-sync.mts` now converts `.html`/`.txt` to LF on copy.
 
 ## Tests
 `packages/db/src/marketing-site.test.ts` (contract, escaping, empty values, no external loads) and `apps/web/e2e/site.spec.ts`
