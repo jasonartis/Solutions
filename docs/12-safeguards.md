@@ -381,6 +381,35 @@ rot; pipelines don't.
     locked until 2026-12-10; download 401, delete 401, list 401, shorten-lock 403. Keys in B2 now:
     `github-backup-writer-exact` (GitHub) and `restore-reader` (founder's `.env.deploy`). The
     master key is not kept anywhere — regenerate it on the B2 website only to mint a new key.
+  - **2026-12-04 (Opus): UPLOADED FILES (Supabase Storage) — BUILT, first run PENDING** (docs/28 F1, B.4b rank 2).
+    **Measured on prod before choosing:** 5 buckets, all private (`cls-exams`, `cls-materials`, `cls-submissions`,
+    `syn-exports`, `vm-images`); **19 files, 2,284,898 bytes** (vm-images 13 / 1.96 MB, syn-exports 6 / 0.32 MB, the
+    three classroom buckets empty); no delete markers or versioned rows; every eTag a plain md5; some names hold
+    characters Windows refuses. **So: a FULL copy every night** (30 locked nights ≈ 70 MB of B2's free 10 GB);
+    `MAX_TOTAL_BYTES` (300 MB) stops the job loudly before that stops being true.
+    **How the files are read — one NEW GitHub secret, and why:** the DB connection alone cannot reach the bytes
+    (they sit behind the Storage API; prod has no `pg_net`/`http` extension and no JWT secret exposed as a setting —
+    measured). So `PROD_SUPABASE_BACKUP_SECRET_KEY` = a dedicated new-style Supabase **secret key** named
+    `github-storage-backup` (Settings → API Keys), NOT the legacy `service_role` JWT: the legacy key can only be
+    revoked by rotating the JWT secret, which would break view-as tokens and sign everyone out; the named key is
+    deleted on its own with no side effect. Marginal power over what GitHub already holds (the DB password): Storage
+    read/write. The LIST of files comes from `storage.objects` over the DB connection — exactly the rows the restore
+    drill checks against.
+    **How it works:** `scripts/backup-storage-to-b2.mts`, a step in `backup-b2.yml` after the DB upload
+    (`if: !cancelled()`, so one half failing never costs the other its night; the DB half is unchanged). Downloads
+    every file, checks each against prod's own size + md5 (eTag), packs `manifest.json` + `files/000001…` (numbered
+    names: unpacks on any OS, a listing shows nothing; the manifest maps number → bucket/name/size/sha256/md5),
+    age-encrypts to `scripts/backup-recipient.txt`, uploads **`storage/<stamp>/storage.tar.age`** with the same
+    write-only key and 30-day compliance lock (that key's limits stay proven nightly by the DB half). Log: counts and
+    byte totals only. `--dry-run` on the PC packs without uploading (local run 2026-12-04: 19/19 files matched prod,
+    tar 2,314,240 bytes).
+    **Restore:** `backup-restore-from-b2.mts` now also fetches the newest storage backup (or `--storage-stamp`),
+    decrypts, unpacks to `backups/restored-from-b2/storage-<stamp>/` and runs `scripts/storage-backup-check.mts`
+    (docs/28 B.6 "Storage restore"): A every manifest file present with its sha256; B every prod `storage.objects`
+    row older than the backup has its file with prod's size + md5 (newer/deleted rows reported, not failures); C 3
+    random files freshly downloaded from prod match the RESTORED bytes. Proven locally on the dry-run tar: clean copy
+    all PASS; with every file's first byte flipped, A and C FAIL (the first version of C compared the manifest, not
+    the file — this control caught it).
   **Lesson:** flipping a repo public changes the exposure of EVERY workflow
   output (artifacts, logs), not just the code — re-audit workflows whenever
   visibility changes.

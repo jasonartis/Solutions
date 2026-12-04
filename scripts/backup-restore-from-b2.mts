@@ -12,16 +12,28 @@
 //
 // It also reports each file's Object Lock as B2 sees it, so a restore drill
 // doubles as a check that the 30-day compliance lock is really on.
+//
+// THEN the uploaded files (Storage), added 2026-12-04: it fetches the newest
+// storage/<stamp>/storage.tar.age (or --storage-stamp <stamp>), decrypts and
+// unpacks it into backups/restored-from-b2/storage-<stamp>/, and runs the
+// docs/28 B.6 "Storage restore" check (scripts/storage-backup-check.mts) —
+// read-only against prod, using SUPABASE_PROJECT_REF / SUPABASE_DB_PASSWORD /
+// SUPABASE_SERVICE_ROLE_KEY from .env.deploy. Exit 1 if any check fails.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { spawnSync } from 'node:child_process'
 import { Decrypter } from 'age-encryption'
 import { authorize, call, callOrThrow, downloadById, resolveBucketId, sha1Hex } from './b2.mts'
+import { checkStorageBackup } from './storage-backup-check.mts'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const [keyPath, wantStamp] = process.argv.slice(2)
+const args = process.argv.slice(2)
+const ssAt = args.indexOf('--storage-stamp')
+const wantStorageStamp = ssAt >= 0 ? args.splice(ssAt, 2)[1] : undefined
+const [keyPath, wantStamp] = args
 if (!keyPath) {
-  console.error('Usage: backup-restore-from-b2.mts <path to platform-backup-key.txt> [stamp]')
+  console.error('Usage: backup-restore-from-b2.mts <path to platform-backup-key.txt> [stamp] [--storage-stamp <stamp>]')
   process.exit(1)
 }
 
@@ -94,3 +106,49 @@ for (const f of chosen) {
   console.log(`${outName}: ${cipher.byteLength} bytes encrypted -> ${plain.byteLength} decrypted; lock: ${lock}`)
 }
 console.log(`Restored to backups/restored-from-b2/${stamp}/`)
+
+// --- uploaded files (Storage) -------------------------------------------------------
+const sFiles: { fileName: string; fileId: string }[] = []
+startFileName = null
+do {
+  const page = await callOrThrow(auth, 'b2_list_file_names', {
+    bucketId, prefix: 'storage/', maxFileCount: 1000, ...(startFileName ? { startFileName } : {}),
+  })
+  sFiles.push(...page.files)
+  startFileName = page.nextFileName
+} while (startFileName)
+const sStamps = [...new Set(sFiles.map((f) => f.fileName.split('/')[1]))].sort()
+console.log(`\n${sStamps.length} storage backup(s) in B2: ${sStamps.slice(-5).join(', ')}${sStamps.length > 5 ? ' …' : ''}`)
+const sStamp = wantStorageStamp ?? sStamps.at(-1)
+const sFile = sFiles.find((f) => f.fileName === `storage/${sStamp}/storage.tar.age`)
+if (!sStamp || !sFile) {
+  console.error(`No storage backup ${sStamp ?? '(none)'} — FAIL`)
+  process.exit(1)
+}
+const sInfo = await call(auth, 'b2_get_file_info', { fileId: sFile.fileId })
+const sRet = sInfo.body?.fileRetention
+const sLock = sRet?.isClientAuthorizedToRead
+  ? `${sRet.value?.mode ?? 'NONE'} until ${sRet.value?.retainUntilTimestamp ? new Date(sRet.value.retainUntilTimestamp).toISOString() : '-'}`
+  : '(this key cannot read retention)'
+const sRes = await downloadById(auth, sFile.fileId)
+if (!sRes.ok) throw new Error(`download ${sFile.fileName} failed: HTTP ${sRes.status}`)
+const sCipher = new Uint8Array(await sRes.arrayBuffer())
+if (sha1Hex(sCipher) !== sRes.headers.get('x-bz-content-sha1')) throw new Error(`${sFile.fileName}: sha1 mismatch`)
+const sPlain = await decrypter.decrypt(sCipher)
+const sDir = resolve(root, 'backups', 'restored-from-b2', `storage-${sStamp}`)
+mkdirSync(sDir, { recursive: true })
+writeFileSync(resolve(sDir, 'storage.tar'), sPlain)
+console.log(`storage.tar: ${sCipher.byteLength} bytes encrypted -> ${sPlain.byteLength} decrypted; lock: ${sLock}`)
+// Relative name with cwd set: GNU tar reads "C:/…" as a remote host.
+const untar = spawnSync('tar', ['-xf', 'storage.tar'], { cwd: sDir, stdio: 'inherit' })
+if (untar.status !== 0) throw new Error('tar -xf failed')
+
+const sFailures = await checkStorageBackup({
+  dir: sDir, ref: get('SUPABASE_PROJECT_REF'), dbPassword: get('SUPABASE_DB_PASSWORD'), serviceKey: get('SUPABASE_SERVICE_ROLE_KEY'),
+})
+console.log(`Files unpacked to backups/restored-from-b2/storage-${sStamp}/ (manifest.json maps files/NNNNNN to bucket + name). Delete it after the drill.`)
+if (sFailures.length) {
+  console.error(`\n${sFailures.length} storage check(s) FAILED.`)
+  process.exit(1)
+}
+console.log('\nStorage restore check: ALL PASS.')
