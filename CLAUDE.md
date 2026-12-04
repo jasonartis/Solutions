@@ -68,6 +68,10 @@ section, keep it a SUMMARY with pointers: add the dated story to the journal / t
   (archive file, "Host state").
 
 ### Shipped most recently (newest first; full stories in the linked docs)
+- **2026-12-04 (Opus): both Fable MEDIUMs CLOSED — `20261204010000` (activity cap 64 distinct actions/person/org/module),
+  `20261204020000` (module staff may seat only ACTIVE org members), `20261204030000` (founder: deleting an org seat deletes
+  that person's module roles there) — ON PROD, verified 16/8 → 25/0** (`scripts/prod-verify-fable-mediums.mts`). Pre-invites
+  unchanged. **A test that deletes then restores a seat must snapshot, re-insert and restore its grants** (journal 2026-12-04).
 - **2026-11-26 (Opus): STAFF "View as" — `20261127010000` ON PROD, verified 28/97 → 135/0 (v1 40/0, whole-account 81/0)** — org staff (classroom professor; salon admin/manager)
   see a person's real screen trimmed to their area; replaced the table-style in-module view. Migration `20261127010000`
   (db 34 staff tests), Opus-only review in two waves (7 reviewers; Fable re-review queued in
@@ -92,8 +96,7 @@ section, keep it a SUMMARY with pointers: add the dated story to the journal / t
   e2e 2/2, db 10/10. docs/13 "AS BUILT", docs/15 §8.1 point 12, journal.
 - **2026-11-12 (Fable, review-only, nothing applied): the eleven "Fable-requested but unverified" reviews re-run on a
   confirmed Fable session** — [docs/history/fable-review-2026-11-12.md](docs/history/fable-review-2026-11-12.md). **All
-  eleven done.** Nine HOLD (LOW nits only). **Two MEDIUMs, both reproduced, both need a migration (Opus, founder
-  go-ahead):** (a) `activity_rollup` amplification — the 2026-08-11 "fix" is not closed (27 → 527 rows from one INSERT as a
+  eleven done.** Nine HOLD (LOW nits only). **Two MEDIUMs, both reproduced — BOTH CLOSED 2026-12-04 (entry above):** (a) `activity_rollup` amplification — the 2026-08-11 "fix" is not closed (27 → 527 rows from one INSERT as a
   member; own org only), close = bounded distinct actions per person in `activity_event_guard`; (b) **`module_roles` never
   required the grantee to be an org member**, and `20260925030000` handed that to vm/matchmaking admins who are not org
   admins (a dormant grant that goes live on accept), close = an active-membership conjunct in

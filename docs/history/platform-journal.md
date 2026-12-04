@@ -4,6 +4,30 @@ The running, dated build journal that used to live in `CLAUDE.md`'s "## Current 
 section. Moved here 2026-07-27 to keep `CLAUDE.md` (which auto-loads into every session)
 lean. Newest first. Durable *decisions/conventions* live in their own docs (docs/15
 decision log, docs/03 conventions, docs/12 safeguards) — this is the chronological record.
+- **2026-12-04 (Opus): THE TWO FABLE MEDIUMS CLOSED + "leaving an org drops your module roles" — `20261204010000`,
+  `20261204020000`, `20261204030000` ON PROD, verified** (`scripts/prod-verify-fable-mediums.mts` 16/8 → 25/0; related
+  verifiers after: pending-invites-chat 63/0, activity-events 78/0, module-roles-census 28/0, real-view-as 40/0; backup
+  `2026-12-04T06-19-18`; dry run listed only these three; `20261130010000` was ALREADY on prod, so nothing was stranded).
+  Handoff: `docs/history/handoff-2026-12-04-fable-mediums.md`. Founder gave the work go, then "go" for migrate:prod + push
+  in advance once his four conditions held (local CI order green, reviewers clean, backup, clean dry run).
+  **(A)** activity cap: 64 distinct actions per person per (org, module), in `activity_rollup_apply` (AFTER row) with an
+  advisory lock on the new-action path — a BEFORE-trigger cap (the handoff's suggestion) would not see rows from the same
+  bulk INSERT. Prod max before: 6. Real ceiling is 64 × 6 modules × orgs joined (LOW, accepted). **(B)** guard step (3):
+  grantee must be an ACTIVE org member (INSERT/UPDATE; DELETE unchanged; checked after the authority check so it is no
+  membership oracle). **Pre-invite accept path read first, in writing:** `pending_invite_apply_held` grants only after the
+  seat is active and with identity cleared (service bypass); only org admins can issue org invites. **(Option A, founder
+  same day)** review found a pre-existing LOW: a role given while someone was a member survived their removal and came back
+  live on re-invite. Now an AFTER DELETE trigger on `org_members` deletes their `module_roles` in that org, clearing the
+  caller identity for the delete (a person LEAVING would otherwise hit "cannot remove your own module seat") and restoring
+  it (proven on error paths by a reviewer). Prod had 0 seatless grants, so the one-off cleanup deleted nothing.
+  **Test consequences, worth knowing:** fixtures that delete-then-restore a seat must restore its grants too, AND must
+  re-insert them inside the window, or every "no membership -> nothing" negative passes on the missing role instead of the
+  membership conjunct (caught by the final review; fixed in `rls.test.ts` seatRevoke/seatRestore and the vm departed-admin
+  test, and `sd-self-rejoin.test.ts`). Local CI order on one fresh reset: db 710/710 then e2e 111/111. Reviews: 3 Opus on
+  the drafts (no HIGH/MED), 3 fresh Opus on the finished work (no HIGH/MED; test-vacuity and verifier fixes applied).
+  Recorded LOWs left: the trigger restores claims to '' not NULL (same as `pending_invite_apply_held`; all readers safe);
+  a last module Director who leaves takes the Director role with them (org admins re-appoint); §8's generic `lead` LOW.
+  Memory note: Docker waited ~1 h for the founder's AIMusic render (11.6 GB) to finish; VS Code was 10 GB over 7 windows.
 - **2026-11-30/12-01 (Sonnet): public marketing page — wrap-up and what was measured** (docs/35; no migration). Footer links
   to `/privacy` and `/report`, one sentence on `/privacy`, heading edit synced, `scripts/site-sync.bat` added; pushed
   (`918a3fc`), CI green, Vercel READY, live page checked. **Verified on prod, not just locally:** a throwaway Playwright run

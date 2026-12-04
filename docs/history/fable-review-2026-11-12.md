@@ -23,9 +23,9 @@ positives, not silence.
 | 3 | Owner Console view-as | `20260806010000`, `apps/web/app/(app)/console/view-as` | 2026-08-06 four "Fable" subagents, picker refused | DONE | **HOLDS** — 2 LOW (stale invariant, missing negative e2e) |
 | 4 | Superadmin lookup log | `20260807010000_superadmin_lookup_log.sql` | 2026-08-07 unverified | DONE | **HOLDS** — 2 LOW (stale comment, verifier structure-only) |
 | 5 | Login capture (phase 1) | `20260809010000_login_events.sql` | 2026-08-09 claimed-Fable; 08-16 `model: fable` | DONE | **HOLDS** — zero defects |
-| 6 | Activity events (phase 2) | `20260810010000_activity_events.sql` | 2026-08-11 Fable subagent, unverified | DONE | **1 MEDIUM** (rollup amplification NOT closed) + 8 holds |
+| 6 | Activity events (phase 2) | `20260810010000_activity_events.sql` | 2026-08-11 Fable subagent, unverified | DONE | **1 MEDIUM — CLOSED 2026-12-04** (`20261204010000`, on prod) + 8 holds |
 | 7 | Email definers / profiles public | `20260917010000`, `20260917020000`, docs/22 §13–14 | 2026-09-16 Fable-requested, orchestrator re-measured | DONE (after reset) | **HOLDS** — 1 LOW residual (`find_module_peer` co-member oracle, declared) |
-| 8 | Rank map, three modules | `20260925030000_rank_map_three_modules.sql`, docs/24 | NEVER reviewed (Sonnet design after reseat; Opus build) | DONE (after reset) | **1 MEDIUM** (module admins can grant to NON-members) + 1 LOW |
+| 8 | Rank map, three modules | `20260925030000_rank_map_three_modules.sql`, docs/24 | NEVER reviewed (Sonnet design after reseat; Opus build) | DONE (after reset) | **1 MEDIUM — CLOSED 2026-12-04** (`20261204020000`, on prod) + 1 LOW (open, recorded) |
 | 9 | Pending invites slice 1 (org) | `20261016010000_pending_invites_org.sql`, docs/25 §11 | 2026-10-15 "two narrow Fable reviewers" | DONE (after reset) | **HOLDS** — 1 LOW (silent cap is a threshold signal) |
 | 10 | Pending invites slice 2 (chat + module role) | `20261018020000_pending_invites_chat.sql`, docs/25 §12 | 2026-10-18 "two narrow Fable reviewers" | DONE (after reset) | **HOLDS** — 1 LOW residual (cap timing signal) |
 | 11 | REAL view-as (design + draft code) | docs/13 "THE DESIGN", `20261116010000_real_view_as.sql` (a draft, uncommitted, at review time; committed `a1bdbac` and **ON PROD 2026-11-15**, verified 4/29 → 38/0) | never — this is the review the design asked for | DONE — main session's own judgement (its fork died twice on the limit) | **HOLDS, no ship-blocker** — 4 LOW hardening items; written under docs/13 THE DESIGN as `### FABLE REVIEW (2026-11-12)`; dispositions in docs/13 "AS BUILT" |
@@ -36,6 +36,20 @@ directly into docs/13 (that file only, left unstaged for the owning session `sol
 fold in and commit).
 
 ## The two MEDIUMs, both reproduced by the orchestrator
+
+**BOTH CLOSED 2026-12-04 (Opus), ON PROD, verified** — `scripts/prod-verify-fable-mediums.mts` 16/8 before → 25/0 after
+(one probe added between the runs); backup `backups/2026-12-04T06-19-18`; the dry run listed only the three files below.
+1. `20261204010000_activity_rollup_cap`: at most 64 distinct actions per person per (org, module); an action already held
+   always records. The cap lives in the AFTER-row maintainer, NOT in the BEFORE guard named below: in one bulk INSERT every
+   BEFORE-row call runs before any rollup row of that statement exists, so a BEFORE-trigger cap lets a 500-row insert through.
+2. `20261204020000_module_roles_grantee_member`: guard step (3) — a non-org-admin module admin may give a position (INSERT or
+   UPDATE) only to an ACTIVE org member. Pre-invites unaffected: `pending_invite_apply_held` writes only after the seat is
+   active, with the caller identity cleared (service bypass); only org admins can issue org invites at all.
+3. Founder decision the same day (docs/04 #11, option A), found by this fix's review: `20261204030000_org_leave_drops_module_roles`
+   — deleting an org seat deletes that person's module roles there, so a re-invited person no longer gets old roles back.
+
+Tests: `packages/db/src/fable-mediums.test.ts` (35). Story: journal 2026-12-04. Still open from this file: §8's LOW
+(generic `lead` fallback) — recorded, not decided.
 
 1. **`activity_rollup` amplification (item 6)** — see §6 below.
 2. **`module_roles` has never required the grantee to be an org member, and `20260925030000` handed

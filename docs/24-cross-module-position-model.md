@@ -14,8 +14,11 @@ adversarially or tested. Read [docs/19 §"STILL OPEN" item 1](19-seat-authority-
 > **Fable review finally ran 2026-11-12** ([history/fable-review-2026-11-12.md](history/fable-review-2026-11-12.md) §8):
 > the rank-mapping itself holds, but it exposed a pre-existing MEDIUM — `module_roles` never checks that the GRANTEE is an
 > active org member, so a vm/matchmaking admin who is not an org admin can write a dormant grant for an outsider that goes
-> live when that person is later invited and accepts (reproduced: charlie → bob in demo-a, `INSERT 0 1`). Open; close is a
-> guard conjunct, migration + RLS test for all six modules.
+> live when that person is later invited and accepts (reproduced: charlie → bob in demo-a, `INSERT 0 1`). **CLOSED
+> 2026-12-04:** `20261204020000` (guard step 3: a non-org-admin may give a position only to an ACTIVE org member; tested for
+> all six modules in `packages/db/src/fable-mediums.test.ts`) and, by founder decision the same day, `20261204030000`
+> (deleting an org seat deletes that person's module roles in that org, so no old grant comes back on re-invite). On prod,
+> verified; journal 2026-12-04.
 
 ## 0. Scope
 

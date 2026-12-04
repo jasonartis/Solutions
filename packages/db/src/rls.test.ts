@@ -4447,6 +4447,8 @@ describe('seat authority: a module roster row requires ACTIVE org membership (20
   // treatment rather than a best-effort teardown.
   const seatTouchedGrants = new Map<string, SeatGrant>()
   let seatGrantsBaseline: string[] = []
+  // Grants removed WITH a deleted seat (20261204030000), keyed by seatKey.
+  const seatDroppedGrants = new Map<string, SeatGrant[]>()
 
   const seatKey = (orgId: string, userId: string) => `${orgId}|${userId}`
   const seatGrantKey = (g: { org_id: string; user_id: string; module_key: string; role: string }) =>
@@ -4491,14 +4493,37 @@ describe('seat authority: a module roster row requires ACTIVE org membership (20
     seatTouched.set(seatKey(orgId, userId), before!)
 
     if (mode === 'delete') {
-      // Ordinary offboarding: exactly what removeOrgMember() does — one row,
-      // cascading to nothing.
+      // Ordinary offboarding: exactly what removeOrgMember() does. Since
+      // 20261204030000 (founder 2026-12-04, option A) the seat's DELETE also
+      // removes the person's module_roles in that org, so snapshot them here
+      // and put them back in seatRestore — otherwise every later test (and
+      // the downstream e2e run) loses the demo users' grants.
+      const g = await seatAdmin
+        .from('module_roles')
+        .select('org_id, user_id, module_key, role, scope_ref')
+        .eq('org_id', orgId)
+        .eq('user_id', userId)
+      expect(g.error, `service-role read of ${label}'s grants failed: ${JSON.stringify(g.error)}`).toBeNull()
+      seatDroppedGrants.set(seatKey(orgId, userId), (g.data ?? []) as SeatGrant[])
+
       const del = await seatAdmin.from('org_members').delete().eq('org_id', orgId).eq('user_id', userId)
       expect(del.error, `fixture could not delete ${label}'s membership: ${JSON.stringify(del.error)}`).toBeNull()
       expect(
         await seatReadMembership(orgId, userId),
         `${label}'s org_members row survived the fixture delete — the orphan condition was never created`,
       ).toBeNull()
+      const left = await seatAdmin.from('module_roles').select('role').eq('org_id', orgId).eq('user_id', userId)
+      expect(left.data?.length, `option A: ${label}'s module_roles in that org should be gone with the seat`).toBe(0)
+      // ...then RE-CREATE the "grant without an active seat" state these tests
+      // exist to prove harmless (review 2026-12-04): a grant can still lack a
+      // seat (an org admin's grant to a pending invitee; rows from before
+      // 20261204030000), so the org-membership conjunct of every seat predicate
+      // must still be what refuses — not the missing role.
+      const dropped = seatDroppedGrants.get(seatKey(orgId, userId)) ?? []
+      if (dropped.length > 0) {
+        const re = await seatAdmin.from('module_roles').insert(dropped)
+        expect(re.error, `fixture could not re-create ${label}'s seatless grants: ${JSON.stringify(re.error)}`).toBeNull()
+      }
     } else {
       // Re-invite: the row stays, status drops to 'pending'. is_org_member()
       // requires status = 'active', so this must deny exactly like a delete —
@@ -4539,6 +4564,19 @@ describe('seat authority: a module roster row requires ACTIVE org membership (20
     ).toBeNull()
     const back = await seatReadMembership(snap.org_id, snap.user_id)
     expect(back?.status, `RESTORE left ${snap.user_id} non-active in ${snap.org_id}`).toBe('active')
+    // Grants the seat's DELETE removed (20261204030000), restored exactly —
+    // scope_ref included, for the reason seatRestoreRole gives.
+    const dropped = seatDroppedGrants.get(seatKey(snap.org_id, snap.user_id)) ?? []
+    if (dropped.length > 0) {
+      // Upsert (the identity index is NULLS NOT DISTINCT): the grants were
+      // re-created inside the revoke window, but a test body may have removed one.
+      const ins = await seatAdmin.from('module_roles').upsert(
+        dropped.map((d) => ({ org_id: d.org_id, user_id: d.user_id, module_key: d.module_key, role: d.role, scope_ref: d.scope_ref })),
+        { onConflict: 'org_id,user_id,module_key,role,scope_ref', ignoreDuplicates: true },
+      )
+      expect(ins.error, `GRANT RESTORE after seat restore FAILED for ${snap.user_id}: ${JSON.stringify(ins.error)}`).toBeNull()
+    }
+    seatDroppedGrants.delete(seatKey(snap.org_id, snap.user_id))
     seatTouched.delete(seatKey(snap.org_id, snap.user_id))
   }
 
@@ -7474,6 +7512,14 @@ describe('visual messaging: a departed admin no longer holds the floor open (202
       .eq('user_id', afDanaId)
       .single()
     expect(danaSeat?.status, 'dana is not an active member to begin with — fixture is wrong').toBe('active')
+    // Since 20261204030000 (founder 2026-12-04) removing the seat also removes
+    // dana's module_roles in this org; snapshot them to restore below.
+    const { data: danaGrants } = await afAdmin
+      .from('module_roles')
+      .select('org_id, user_id, module_key, role, scope_ref')
+      .eq('org_id', afOrg)
+      .eq('user_id', afDanaId)
+    expect((danaGrants ?? []).length, 'CONTROL: dana holds her seeded vm role before the departure').toBeGreaterThan(0)
 
     try {
       const removed = await afAdmin
@@ -7482,6 +7528,10 @@ describe('visual messaging: a departed admin no longer holds the floor open (202
         .eq('org_id', afOrg)
         .eq('user_id', afDanaId)
       expect(removed.error, `could not remove dana from the org: ${removed.error?.message}`).toBeNull()
+      // Re-create her seatless vm grant (review 2026-12-04) so the floor closes
+      // because her MEMBERSHIP ended, not because the role went with it.
+      const re = await afAdmin.from('module_roles').insert(danaGrants ?? [])
+      expect(re.error, `could not re-create dana's seatless grant: ${re.error?.message}`).toBeNull()
 
       const { error } = await afCharlie
         .from('vm_conversation_members')
@@ -7501,7 +7551,17 @@ describe('visual messaging: a departed admin no longer holds the floor open (202
           { org_id: afOrg, user_id: afDanaId, role: danaSeat?.role ?? 'member', status: 'active' },
           { onConflict: 'org_id,user_id' },
         )
+      const back = await afAdmin
+        .from('module_roles')
+        .upsert(danaGrants ?? [], { onConflict: 'org_id,user_id,module_key,role,scope_ref', ignoreDuplicates: true })
+      expect(back.error, `dana's vm grant restore failed — later tests will misbehave: ${back.error?.message}`).toBeNull()
     }
+    const { data: danaGrantsAfter } = await afAdmin
+      .from('module_roles')
+      .select('role')
+      .eq('org_id', afOrg)
+      .eq('user_id', afDanaId)
+    expect(danaGrantsAfter?.length, 'dana\'s vm grants were not restored').toBe((danaGrants ?? []).length)
 
     const { data: restored } = await afAdmin
       .from('org_members')

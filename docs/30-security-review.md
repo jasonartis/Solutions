@@ -22,7 +22,7 @@ to reset — see §4 for exactly how to resume, model by model.
 | T4 | **Bots / credential stuffing / enumeration** | GoTrue rate limits (sign-in, OTP, signup, verify); CAPTCHA (none today); the Vercel edge (no WAF on hobby); signup-oracle hygiene (docs/21); `find_module_peer` co-member oracle (declared); the invite silent-cap signal | 2026-11-12 review #7, #9 | the actual rate-limit numbers on prod; turning on hCaptcha/Turnstile at signup + recovery; a per-IP lockout; `login_events` as a brute-force detector (phase 3 shows logins — no failed-attempt capture exists; GoTrue audit log holds them) |
 | T5 | **Supply chain / accounts / secrets** | `pnpm audit`; **GitHub 2FA OFF** (deferred to first customer, docs/28 B.4 #11); Vercel + Supabase + B2 + 8x8 accounts held by one person (docs/28); `.env.deploy` and **37 plaintext prod dumps on the travelling SSD** (F13, BitLocker declined); backup decryption key: PC + cloud, no paper | docs/28, docs/12 | the audit output; whether a stolen laptop = full prod compromise (it does today: `.env.deploy` holds the DB password and service-role key in plaintext) |
 | T6 | **Privileged insider / superadmin** | lookup log, view-as logs (append-only, verified 2026-11-12); a second superadmin's scope (docs/12 item 9) | reviews #1, #3, #4, #11 | nothing structural — it is one person today |
-| T7 | **Availability / abuse amplification** | `activity_rollup` amplification (MEDIUM); unbounded inserts on member-writable tables; storage quotas (Limits tile); the `pgrst.db_pre_request` single point of failure (real view-as, finding 3) | review #6, #11 | a sweep of every `authenticated`-INSERTable table for a per-user bound |
+| T7 | **Availability / abuse amplification** | `activity_rollup` amplification (MEDIUM — CLOSED 2026-12-04, `20261204010000`); unbounded inserts on member-writable tables; storage quotas (Limits tile); the `pgrst.db_pre_request` single point of failure (real view-as, finding 3) | review #6, #11 | a sweep of every `authenticated`-INSERTable table for a per-user bound |
 | T8 | **Backups / recovery** | nightly encrypted B2 (restore proven); **uploaded FILES have no backup**; retention prunes do not run on prod (no worker) | docs/12, docs/28 | nothing to judge; two known gaps to fund |
 
 **What the platform already does right, so the review doesn't re-prove it:** RLS on every tenant table;
@@ -50,8 +50,8 @@ read-only. The directory is OUTSIDE the public repo on purpose.
 ## 3. Known open items this review must fold in (already recorded elsewhere — do not re-derive)
 
 1. `/account` password change does not ask for the CURRENT password (CLAUDE.md; likely fix = GoTrue "secure password change").
-2. `module_roles` never checks the grantee is an active org member — MEDIUM, 2026-11-12 review #8.
-3. `activity_rollup` amplification — MEDIUM, review #6.
+2. ~~`module_roles` never checks the grantee is an active org member — MEDIUM, 2026-11-12 review #8.~~ — **CLOSED 2026-12-04** (`20261204020000`, plus `20261204030000`: leaving an org drops your module roles there; on prod, `scripts/prod-verify-fable-mediums.mts` 25/0; journal 2026-12-04).
+3. ~~`activity_rollup` amplification — MEDIUM, review #6.~~ — **CLOSED 2026-12-04** (`20261204010000`, cap 64 distinct actions per person per org and module; same verifier).
 4. ~~Two upload policies don't pin storage folder [1] to the uploader's org~~ — **CLOSED 2026-11-15** (`20261117010000` on prod, `scripts/prod-verify-storage-upload-pin.mts` 26/0; journal 2026-11-15). Related, also built that day: the storage orphan sweep (files of deleted records).
 5. GitHub 2FA off; single-holder vendor accounts; plaintext dumps + `.env.deploy` on the travelling SSD (docs/28 F13, R1–R4).
 6. Uploaded files have no backup (docs/28).

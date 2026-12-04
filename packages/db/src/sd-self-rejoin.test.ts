@@ -318,10 +318,16 @@ describe('speed dating: self-rejoin after self-withdrawal (20261017010000)', () 
       await tx`insert into module_roles (org_id, user_id, module_key, role) values (${org}, ${ids.p}, 'speed-dating', 'participant')`
 
       await tx`delete from org_members where org_id = ${org} and user_id = ${ids.p}`
+      // 20261204030000 removed p's role with the seat; put it back so this
+      // step proves the MEMBERSHIP refusal, not a missing role (review 2026-12-04).
+      await tx`insert into module_roles (org_id, user_id, module_key, role) values (${org}, ${ids.p}, 'speed-dating', 'participant')`
       const notMember = await as(tx, 'p', setStatus(tx, s, 'registered'))
       const stillWithdrawn = (await seatRow(tx, s)).status
 
       await tx`insert into org_members (org_id, user_id, role, status, accepted_at) values (${org}, ${ids.p}, 'member', 'active', now())`
+      // Since 20261204030000 (founder 2026-12-04) the seat's DELETE above also
+      // removed p's module roles in this org; re-grant for the control.
+      await tx`insert into module_roles (org_id, user_id, module_key, role) values (${org}, ${ids.p}, 'speed-dating', 'participant') on conflict do nothing`
       const control = await as(tx, 'p', setStatus(tx, s, 'registered'))
       return { xTry, noRole, notMember, stillWithdrawn, control, x: (await seatRow(tx, xSeat)).status }
     })
