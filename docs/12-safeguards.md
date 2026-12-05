@@ -410,6 +410,11 @@ rot; pipelines don't.
     random files freshly downloaded from prod match the RESTORED bytes. Proven locally on the dry-run tar: clean copy
     all PASS; with every file's first byte flipped, A and C FAIL (the first version of C compared the manifest, not
     the file — this control caught it).
+    **Upload retries (2026-12-05):** scheduled run `47303019754` died on `503 service_unavailable no tomes available`
+    (B2's transient "pod full"; a manual re-run passed). `b2.mts` `uploadLocked` (both halves) now retries 408/429/5xx
+    and dropped connections up to 5 times (2/4/8/16 s), with a FRESH upload URL each time as B2 requires; any other
+    answer fails at once. The write key cannot list, so a connection dropped AFTER B2 stored a file can leave a second
+    identical locked version — accepted, harmless. Tested against a fake server (503 → drop → OK on attempt 3; 401 → 1 attempt).
   **Lesson:** flipping a repo public changes the exposure of EVERY workflow
   output (artifacts, logs), not just the code — re-audit workflows whenever
   visibility changes.

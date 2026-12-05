@@ -88,6 +88,19 @@ function encodeFileName(name: string): string {
 // shorten it before retainUntil. Needs the writeFileRetentions capability;
 // without it B2 refuses the whole upload, which is what we want (a backup
 // that silently landed unlocked would break the founder's rule).
+//
+// RETRIES (added 2026-12-05 after run 47303019754 died on
+// `503 service_unavailable no tomes available`, B2's transient "storage pod
+// full" answer; a manual re-run passed). B2's documented handling for
+// upload 408 / 429 / 5xx and connection errors: get a FRESH upload URL and
+// token (never reuse the old one) and retry with backoff. Any other answer
+// (401, 400 …) is a real problem and fails at once.
+// Duplicate copies: an error RESPONSE means the file did not land. Only a
+// connection dropped after B2 stored the file could make a retry store a
+// second version of the same name. The write key cannot list files (by
+// design), so we cannot check; we accept that rare case. Both versions are the
+// same ciphertext, both locked 30 days, and the restore takes the newest.
+const UPLOAD_ATTEMPTS = 5
 export async function uploadLocked(
   auth: B2Auth,
   bucketId: string,
@@ -95,23 +108,48 @@ export async function uploadLocked(
   bytes: Uint8Array,
   retainUntilMs: number,
 ): Promise<any> {
-  const target = await callOrThrow(auth, 'b2_get_upload_url', { bucketId })
-  const res = await fetch(target.uploadUrl, {
-    method: 'POST',
-    headers: {
-      Authorization: target.authorizationToken,
-      'X-Bz-File-Name': encodeFileName(fileName),
-      'Content-Type': 'application/octet-stream',
-      'Content-Length': String(bytes.byteLength),
-      'X-Bz-Content-Sha1': sha1Hex(bytes),
-      'X-Bz-File-Retention-Mode': 'compliance',
-      'X-Bz-File-Retention-Retain-Until-Timestamp': String(retainUntilMs),
-    },
-    body: bytes,
-  })
-  const body: any = await res.json()
-  if (!res.ok) throw new Error(`upload of ${fileName} failed: ${res.status} ${body.code} ${body.message}`)
-  return body
+  let lastError = ''
+  for (let attempt = 1; attempt <= UPLOAD_ATTEMPTS; attempt++) {
+    if (attempt > 1) {
+      const waitMs = 2000 * 2 ** (attempt - 2) // 2 s, 4 s, 8 s, 16 s
+      console.log(`  retrying upload of ${fileName} in ${waitMs / 1000} s (attempt ${attempt}/${UPLOAD_ATTEMPTS}) after: ${lastError}`)
+      await new Promise((r) => setTimeout(r, waitMs))
+    }
+    // A fresh upload URL every attempt (B2's rule after a failure).
+    const target = await call(auth, 'b2_get_upload_url', { bucketId })
+    if (!target.ok) {
+      lastError = `b2_get_upload_url ${target.status} ${target.code}`
+      if (target.status === 408 || target.status === 429 || target.status >= 500) continue
+      throw new Error(`b2_get_upload_url failed: ${target.status} ${target.code} ${target.message}`)
+    }
+    let res: Response
+    try {
+      res = await fetch(target.body.uploadUrl, {
+        method: 'POST',
+        headers: {
+          Authorization: target.body.authorizationToken,
+          'X-Bz-File-Name': encodeFileName(fileName),
+          'Content-Type': 'application/octet-stream',
+          'Content-Length': String(bytes.byteLength),
+          'X-Bz-Content-Sha1': sha1Hex(bytes),
+          'X-Bz-File-Retention-Mode': 'compliance',
+          'X-Bz-File-Retention-Retain-Until-Timestamp': String(retainUntilMs),
+        },
+        body: bytes,
+      })
+    } catch (err: any) {
+      lastError = `connection error: ${err?.message ?? err}`
+      continue
+    }
+    const text = await res.text()
+    let body: any = null
+    try { body = JSON.parse(text) } catch { body = { message: text.slice(0, 200) } }
+    if (res.ok) return body
+    lastError = `${res.status} ${body?.code} ${body?.message}`
+    if (res.status === 408 || res.status === 429 || res.status >= 500) continue
+    throw new Error(`upload of ${fileName} failed: ${lastError}`)
+  }
+  throw new Error(`upload of ${fileName} failed after ${UPLOAD_ATTEMPTS} attempts: ${lastError}`)
 }
 
 // Download a file by id. Returns the raw HTTP response so callers can both
