@@ -49,7 +49,9 @@ fold in and commit).
    — deleting an org seat deletes that person's module roles there, so a re-invited person no longer gets old roles back.
 
 Tests: `packages/db/src/fable-mediums.test.ts` (35). Story: journal 2026-12-04. Still open from this file: §8's LOW
-(generic `lead` fallback) — recorded, not decided.
+(generic `lead` fallback) — **founder DECIDED 2026-12-05: fix it** (non-org-admins may not grant the four generic words;
+prod had 0 of 32 such grants). Not built yet: fresh Opus chat, prompt in
+[handoff-2026-12-05-generic-lead-guard.md](handoff-2026-12-05-generic-lead-guard.md).
 
 1. **`activity_rollup` amplification (item 6)** — see §6 below.
 2. **`module_roles` has never required the grantee to be an org member, and `20260925030000` handed

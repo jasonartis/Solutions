@@ -72,6 +72,8 @@ section, keep it a SUMMARY with pointers: add the dated story to the journal / t
   `20261204020000` (module staff may seat only ACTIVE org members), `20261204030000` (founder: deleting an org seat deletes
   that person's module roles there) — ON PROD, verified 16/8 → 25/0** (`scripts/prod-verify-fable-mediums.mts`). Pre-invites
   unchanged. **A test that deletes then restores a seat must snapshot, re-insert and restore its grants** (journal 2026-12-04).
+  **Next, decided 2026-12-05, not built:** the generic-`lead` LOW (fresh Opus chat; prompt in
+  docs/history/handoff-2026-12-05-generic-lead-guard.md).
 - **2026-11-26 (Opus): STAFF "View as" — `20261127010000` ON PROD, verified 28/97 → 135/0 (v1 40/0, whole-account 81/0)** — org staff (classroom professor; salon admin/manager)
   see a person's real screen trimmed to their area; replaced the table-style in-module view. Migration `20261127010000`
   (db 34 staff tests), Opus-only review in two waves (7 reviewers; Fable re-review queued in
